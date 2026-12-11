@@ -36,6 +36,10 @@ def health_check():
     return {"status": "ok", "service": "bewell-scientific-engine"}
 
 
-# ==============================================================================
-# 👇 PEGA O CONSERVA TUS RUTAS, ENDPOINTS Y ROUTERS EXISTENTES DEBAJO DE ESTA LÍNEA
-# ==============================================================================
+@app.get("/", tags=["System"])
+def root():
+    return {
+        "message": "BE WELL Scientific Engine API activo",
+        "health": "/health",
+        "docs": "/docs"
+    }
