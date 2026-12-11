@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "supabase-server": {
+      "computedHash": "9a560aef83b25cbd6aa1c4f77dcdad7c771014d7ba30f64811b81516477ead12",
+      "installMode": "copy",
+      "source": "supabase/server",
+      "sourceType": "github",
+      "skillPath": "skills/supabase-server/SKILL.md",
+      "commit": "3bc9054c0f5d185c4fc08cad89186761b7f94afb"
+    }
+  },
+  "version": 2
+}
