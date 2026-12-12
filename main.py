@@ -216,17 +216,21 @@ def calculate_harmony_index(payload: HarmonyRequest):
 def generate_initial_plan(payload: PlanGenerateRequest):
     supabase = get_supabase()
 
-    query = (
-        supabase.table("exercise_vectors")
-        .select("id, code, name, category, movement_pattern, scenarios, parq_safe, rive_asset_url, difficulty_level")
-        .contains("scenarios", [payload.scenario])
-        .lte("difficulty_level", payload.max_difficulty)
-    )
+    try:
+        query = (
+            supabase.table("exercise_vectors")
+            .select("id, code, name, category, movement_pattern, scenarios, parq_safe, rive_asset_url, difficulty_level")
+            .contains("scenarios", [payload.scenario])
+            .lte("difficulty_level", payload.max_difficulty)
+        )
 
-    if payload.has_parq_alert:
-        query = query.eq("parq_safe", True)
+        if payload.has_parq_alert:
+            query = query.eq("parq_safe", True)
 
-    res = query.execute()
+        res = query.execute()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error consultando exercise_vectors: {exc}")
+
     exercises = res.data or []
 
     if not exercises:
@@ -259,7 +263,6 @@ def generate_watermarked_pdf(payload: WatermarkedPDFRequest):
     supabase = get_supabase()
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
-    # Calcular huella SHA-256 determinística del contenido científico del reporte
     raw_fingerprint = (
         f"{payload.user_id}|{payload.tmb_kcal}|{payload.get_kcal}|"
         f"{payload.acwr_ratio}|{payload.harmony_score}|{timestamp}"
@@ -335,21 +338,29 @@ def generate_watermarked_pdf(payload: WatermarkedPDFRequest):
     </html>
     """
 
-    pdf_bytes = HTML(string=html_content).write_pdf()
-    file_path = f"{payload.user_id}/informe_{sha256_hash[:12]}.pdf"
+    try:
+        pdf_bytes = HTML(string=html_content).write_pdf()
+        file_path = f"{payload.user_id}/informe_{sha256_hash[:12]}.pdf"
 
-    supabase.storage.from_("watermarked-pdfs").upload(
-        path=file_path,
-        file=pdf_bytes,
-        file_options={"content-type": "application/pdf", "upsert": "true"},
-    )
+        supabase.storage.from_("watermarked-pdfs").upload(
+            path=file_path,
+            file=pdf_bytes,
+            file_options={"content-type": "application/pdf", "upsert": "true"},
+        )
 
-    signed = supabase.storage.from_("watermarked-pdfs").create_signed_url(file_path, 3600)
+        signed = supabase.storage.from_("watermarked-pdfs").create_signed_url(file_path, 3600)
+        signed_url = (
+            signed.get("signedUrl") or signed.get("signedURL")
+            if isinstance(signed, dict)
+            else signed
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error generando/subiendo PDF: {exc}")
 
     return {
         "status": "generated",
         "bucket": "watermarked-pdfs",
         "storage_path": file_path,
         "sha256": sha256_hash,
-        "signed_url_1h": signed.get("signedURL") if isinstance(signed, dict) else signed,
+        "signed_url_1h": signed_url,
     }
