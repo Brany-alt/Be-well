@@ -1,0 +1,15 @@
+﻿.agents/
+.agent/
+.github/copilot*
+skills/
+prompts/
+**/*skill*
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.env
+.env.*
+bewell_app/
