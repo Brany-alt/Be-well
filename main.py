@@ -11,7 +11,7 @@ from supabase import Client, create_client
 from weasyprint import HTML
 
 # ============================================================================
-# CONFIGURACIÓN DE APP, CORS Y SUPABASE
+# CONFIGURACIÃ“N DE APP, CORS Y SUPABASE
 # ============================================================================
 
 app = FastAPI(
@@ -69,19 +69,19 @@ class TMBRequest(BaseModel):
 
 
 class ACWRRequest(BaseModel):
-    acute_load_7d: float = Field(..., ge=0, description="Carga interna/externa acumulada últimos 7 días (UA)", example=1450.0)
+    acute_load_7d: float = Field(..., ge=0, description="Carga interna/externa acumulada Ãºltimos 7 dÃ­as (UA)", example=1450.0)
     chronic_loads_4w: List[float] = Field(
         ...,
         min_length=4,
         max_length=4,
-        description="Cargas semanales de las últimas 4 semanas (UA)",
+        description="Cargas semanales de las Ãºltimas 4 semanas (UA)",
         example=[1200.0, 1300.0, 1350.0, 1450.0],
     )
 
 
 class HarmonyRequest(BaseModel):
     sleep_quality: int = Field(..., ge=1, le=10, example=8)
-    stress_level: int = Field(..., ge=1, le=10, description="1 = sin estrés, 10 = estrés máximo", example=3)
+    stress_level: int = Field(..., ge=1, le=10, description="1 = sin estrÃ©s, 10 = estrÃ©s mÃ¡ximo", example=3)
     muscle_soreness: int = Field(..., ge=1, le=10, description="1 = sin dolor, 10 = DOMS severo", example=3)
     energy_level: int = Field(..., ge=1, le=10, example=8)
     adherence_pct: float = Field(..., ge=0, le=100, example=90.0)
@@ -102,7 +102,7 @@ class WatermarkedPDFRequest(BaseModel):
     acwr_ratio: float = Field(..., example=1.09)
     harmony_score: float = Field(..., example=82.5)
     summary_notes: str = Field(
-        default="Carga en zona óptima (Sweet Spot). Mantener bloque de respiración diafragmática post-sesión.",
+        default="Carga en zona Ã³ptima (Sweet Spot). Mantener bloque de respiraciÃ³n diafragmÃ¡tica post-sesiÃ³n.",
     )
 
 
@@ -121,7 +121,7 @@ def health_check():
 
 
 # ============================================================================
-# 1. TMB & GASTO ENERGÉTICO TOTAL (Mifflin-St Jeor)
+# 1. TMB & GASTO ENERGÃ‰TICO TOTAL (Mifflin-St Jeor)
 # ============================================================================
 
 @app.post("/api/v1/metrics/tmb", tags=["Scientific Engine"])
@@ -146,22 +146,22 @@ def calculate_tmb(payload: TMBRequest):
 def calculate_acwr(payload: ACWRRequest):
     chronic_avg = sum(payload.chronic_loads_4w) / len(payload.chronic_loads_4w)
     if chronic_avg == 0:
-        raise HTTPException(status_code=400, detail="La carga crónica promedio no puede ser 0.")
+        raise HTTPException(status_code=400, detail="La carga crÃ³nica promedio no puede ser 0.")
 
     acwr = round(payload.acute_load_7d / chronic_avg, 2)
 
     if acwr < 0.80:
         zone = "undertraining"
-        alert = "Subcarga: estímulo insuficiente para adaptación."
+        alert = "Subcarga: estÃ­mulo insuficiente para adaptaciÃ³n."
     elif acwr <= 1.30:
         zone = "sweet_spot"
-        alert = "Zona óptima: balance seguro entre estímulo y recuperación."
+        alert = "Zona Ã³ptima: balance seguro entre estÃ­mulo y recuperaciÃ³n."
     elif acwr <= 1.50:
         zone = "caution"
-        alert = "Precaución: incremento rápido de carga aguda."
+        alert = "PrecauciÃ³n: incremento rÃ¡pido de carga aguda."
     else:
         zone = "high_risk"
-        alert = "Riesgo elevado de sobrecarga/lesión: ajustar volumen o intensidad."
+        alert = "Riesgo elevado de sobrecarga/lesiÃ³n: ajustar volumen o intensidad."
 
     return {
         "acute_load_7d": payload.acute_load_7d,
@@ -173,12 +173,12 @@ def calculate_acwr(payload: ACWRRequest):
 
 
 # ============================================================================
-# 3. ÍNDICE DE ARMONÍA BE WELL (0 - 100)
+# 3. ÃNDICE DE ARMONÃA BE WELL (0 - 100)
 # ============================================================================
 
 @app.post("/api/v1/metrics/harmony-index", tags=["Scientific Engine"])
 def calculate_harmony_index(payload: HarmonyRequest):
-    # Invertir escalas negativas (estrés y dolor muscular)
+    # Invertir escalas negativas (estrÃ©s y dolor muscular)
     stress_inv = 11 - payload.stress_level
     soreness_inv = 11 - payload.muscle_soreness
 
@@ -301,9 +301,9 @@ def generate_watermarked_pdf(payload: WatermarkedPDFRequest):
       </style>
     </head>
     <body>
-      <div class="watermark">BE WELL VERIFIED • SHA-256: {sha256_hash}</div>
+      <div class="watermark">BE WELL VERIFIED â€¢ SHA-256: {sha256_hash}</div>
       <div class="header">
-        <div class="title">BE WELL — Informe Científico de Rendimiento y Bienestar</div>
+        <div class="title">BE WELL â€” Informe CientÃ­fico de Rendimiento y Bienestar</div>
         <div class="meta">Usuario: {payload.user_name} ({payload.user_id}) | Emitido: {timestamp}</div>
       </div>
 
@@ -321,18 +321,18 @@ def generate_watermarked_pdf(payload: WatermarkedPDFRequest):
           <div class="card-value">{payload.acwr_ratio}</div>
         </div>
         <div class="card">
-          <div class="card-label">Índice Armonía</div>
+          <div class="card-label">Ãndice ArmonÃ­a</div>
           <div class="card-value">{payload.harmony_score} / 100</div>
         </div>
       </div>
 
       <div class="notes">
-        <strong>Síntesis Fisiológica:</strong><br/>
+        <strong>SÃ­ntesis FisiolÃ³gica:</strong><br/>
         {payload.summary_notes}
       </div>
 
       <div class="footer">
-        Integridad criptográfica SHA-256: {sha256_hash}
+        Integridad criptogrÃ¡fica SHA-256: {sha256_hash}
       </div>
     </body>
     </html>
@@ -364,3 +364,6 @@ def generate_watermarked_pdf(payload: WatermarkedPDFRequest):
         "sha256": sha256_hash,
         "signed_url_1h": signed_url,
     }
+
+from bewell_v2_router import router as bewell_v2_router
+app.include_router(bewell_v2_router)
